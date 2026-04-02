@@ -1,0 +1,1492 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AJ Schedule">
+<meta name="theme-color" content="#0f0d08">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.jpg">
+<title>Applejack's Schedule</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Nunito:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ===================== VARIABLES ===================== */
+:root {
+  --bg:      #0f0d08;
+  --sur:     #1a1610;
+  --card:    #201c13;
+  --border:  #35301f;
+  --orange:  #f5a623;
+  --gold:    #e8c547;
+  --red:     #c0392b;
+  --green:   #27ae60;
+  --blue:    #4a90d9;
+  --purple:  #8e63c4;
+  --text:    #f5f0e8;
+  --muted:   #7a7060;
+  --soft:    #b8ad98;
+  --r:       14px;
+}
+/* ===================== RESET ===================== */
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#0f0d08}
+body{background:transparent;color:var(--text);font-family:'Nunito',sans-serif;min-height:100vh;overflow-x:hidden}
+
+/* ===================== WALLPAPER ===================== */
+#wpLayer{position:fixed;inset:0;z-index:1;background-size:cover;background-position:center;pointer-events:none;transition:background .5s}
+#wpOverlay{position:fixed;inset:0;z-index:2;pointer-events:none;background:rgba(13,13,8,.75);transition:background .4s}
+
+/* ===================== ONBOARDING ===================== */
+#onboarding{
+  position:fixed;inset:0;z-index:1000;
+  background:#0f0d08;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:2rem;
+  transition:opacity .5s;
+}
+.ob-step{display:none;flex-direction:column;align-items:center;text-align:center;max-width:340px;animation:fadeUp .4s ease}
+.ob-step.active{display:flex}
+.ob-icon{font-size:3.5rem;margin-bottom:1rem}
+.ob-title{font-family:'Unbounded',sans-serif;font-size:1.3rem;font-weight:900;color:var(--gold);margin-bottom:.6rem;line-height:1.2}
+.ob-desc{font-size:.88rem;color:var(--soft);line-height:1.7;margin-bottom:1.5rem}
+.ob-img{width:100px;height:100px;border-radius:50%;object-fit:cover;border:3px solid var(--orange);margin-bottom:1rem;box-shadow:0 0 30px rgba(245,166,35,.3)}
+.ob-dots{display:flex;gap:.5rem;margin-bottom:1.5rem}
+.ob-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:background .3s}
+.ob-dot.on{background:var(--orange)}
+.ob-btn{font-family:'Unbounded',sans-serif;font-size:.7rem;font-weight:700;padding:.8rem 2rem;border-radius:100px;border:none;background:var(--orange);color:#0f0d08;cursor:pointer;transition:opacity .2s}
+.ob-btn:hover{opacity:.85}
+.ob-skip{font-size:.72rem;color:var(--muted);background:none;border:none;cursor:pointer;margin-top:.8rem;padding:.4rem}
+.ob-skip:hover{color:var(--soft)}
+
+/* ===================== LAYOUT ===================== */
+header{position:relative;z-index:20;padding:2.2rem 1.2rem 1rem;background:linear-gradient(180deg,rgba(245,166,35,.07) 0%,transparent 100%);border-bottom:1px solid var(--border)}
+.hdr-row{display:flex;align-items:center;gap:.8rem;margin-bottom:.8rem}
+.hdr-icon{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--orange),var(--gold));display:flex;align-items:center;justify-content:center;font-size:1.4rem;box-shadow:0 4px 16px rgba(245,166,35,.35);flex-shrink:0}
+.hdr-title{font-family:'Unbounded',sans-serif;font-size:1rem;font-weight:900;color:var(--gold);line-height:1.2}
+.hdr-sub{font-size:.62rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.hdr-clock{margin-left:auto;text-align:right}
+.hdr-time{font-family:'Unbounded',sans-serif;font-size:1.1rem;font-weight:900;color:var(--gold)}
+.hdr-date{font-size:.62rem;color:var(--muted)}
+.aj-quote{background:rgba(245,166,35,.07);border:1px solid rgba(245,166,35,.18);border-radius:10px;padding:.8rem 1rem;display:flex;gap:.6rem;align-items:flex-start}
+.aj-q-icon{font-size:1.2rem;flex-shrink:0}
+.aj-q-text{font-size:.78rem;color:var(--soft);line-height:1.6;font-style:italic}
+.aj-q-who{font-size:.65rem;color:var(--orange);font-weight:700;font-style:normal;margin-top:.2rem}
+
+main{position:relative;z-index:20;max-width:600px;margin:0 auto;padding:1.2rem 1rem 90px}
+.screen{display:none}
+.screen.active{display:block;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* ===================== NAV ===================== */
+.bnav{position:fixed;bottom:0;left:0;right:0;z-index:200;background:rgba(13,13,8,.95);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;padding:.4rem 0 env(safe-area-inset-bottom,.4rem)}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.35rem 0;cursor:pointer;color:var(--muted);font-size:.55rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:none;background:none;transition:color .2s}
+.ni.active{color:var(--orange)}
+.ni-icon{font-size:1.3rem}
+
+/* ===================== SECTION TITLE ===================== */
+.sec{font-family:'Unbounded',sans-serif;font-size:.95rem;font-weight:900;color:var(--text);margin-bottom:.9rem;display:flex;align-items:center;gap:.5rem}
+
+/* ===================== DAY TABS ===================== */
+.dtabs{display:flex;gap:.35rem;overflow-x:auto;padding-bottom:.4rem;margin-bottom:1rem;scrollbar-width:none}
+.dtabs::-webkit-scrollbar{display:none}
+.dtab{flex-shrink:0;padding:.35rem .75rem;border-radius:100px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Unbounded',sans-serif;font-size:.58rem;font-weight:700;cursor:pointer;transition:all .2s}
+.dtab.active{background:var(--orange);border-color:var(--orange);color:#0f0d08}
+
+/* ===================== TIMELINE ===================== */
+.timeline{padding-left:1.1rem;position:relative}
+.timeline::before{content:'';position:absolute;left:0;top:8px;bottom:0;width:2px;background:linear-gradient(to bottom,var(--orange),var(--border));border-radius:2px}
+.tblock{position:relative;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.8rem 1rem;margin-bottom:.5rem;transition:border-color .2s}
+.tblock:hover{border-color:rgba(245,166,35,.3)}
+.tblock::before{content:'';position:absolute;left:-1.3rem;top:.9rem;width:9px;height:9px;border-radius:50%;background:var(--orange);border:2px solid var(--bg);box-shadow:0 0 0 2px var(--orange)}
+.tblock.ts::before{background:#6b7fe3;box-shadow:0 0 0 2px #6b7fe3}
+.tblock.tc::before{background:#4fd1c5;box-shadow:0 0 0 2px #4fd1c5}
+.tblock.td::before{background:var(--red);box-shadow:0 0 0 2px var(--red)}
+.tblock.tp::before{background:var(--green);box-shadow:0 0 0 2px var(--green)}
+.tblock.tf::before{background:#f6ad55;box-shadow:0 0 0 2px #f6ad55}
+.tblock.te::before{background:#fc8181;box-shadow:0 0 0 2px #fc8181}
+.tblock.tr::before{background:#b794f4;box-shadow:0 0 0 2px #b794f4}
+.tb-time{font-family:'Unbounded',sans-serif;font-size:.6rem;color:var(--muted);margin-bottom:.2rem}
+.tb-title{font-size:.88rem;font-weight:700;color:var(--text);display:flex;align-items:center;gap:.5rem}
+.tb-note{font-size:.73rem;color:var(--soft);margin-top:.15rem;line-height:1.5}
+.tb-actions{display:flex;gap:.4rem;margin-top:.5rem}
+
+/* Edit modal */
+.modal-bg{display:none;position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.7);align-items:flex-end;justify-content:center}
+.modal-bg.open{display:flex;animation:fadeUp .3s ease}
+.modal{background:var(--sur);border-radius:20px 20px 0 0;padding:1.5rem 1.2rem 2rem;width:100%;max-width:600px;border-top:1px solid var(--border)}
+.modal-title{font-family:'Unbounded',sans-serif;font-size:.9rem;font-weight:900;margin-bottom:1rem;color:var(--text)}
+.inp{width:100%;padding:.65rem .9rem;background:var(--card);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:'Nunito',sans-serif;font-size:.85rem;outline:none;transition:border-color .2s;margin-bottom:.5rem}
+.inp:focus{border-color:var(--orange)}
+.inp::placeholder{color:var(--muted)}
+.inp[type=time]{color:var(--gold);font-weight:700;font-size:.95rem}
+.mrow{display:flex;gap:.5rem}
+select.inp{appearance:none;cursor:pointer}
+
+/* ===================== BUTTONS ===================== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;padding:.65rem 1.1rem;border-radius:10px;border:none;background:var(--orange);color:#0f0d08;font-family:'Unbounded',sans-serif;font-size:.65rem;font-weight:700;letter-spacing:.04em;cursor:pointer;transition:opacity .2s,transform .1s;width:100%}
+.btn:active{transform:scale(.97)}
+.btn:hover{opacity:.85}
+.btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted);width:auto}
+.btn-ghost:hover{border-color:var(--orange);color:var(--orange)}
+.btn-danger{background:rgba(192,57,43,.15);color:var(--red);border:1px solid rgba(192,57,43,.25);width:auto}
+.btn-sm{padding:.4rem .7rem;font-size:.58rem;width:auto}
+.btn-icon{width:30px;height:30px;padding:0;width:auto;border-radius:8px;font-size:.8rem}
+
+/* ===================== CARD ===================== */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.1rem;margin-bottom:.7rem}
+.card h3{font-family:'Unbounded',sans-serif;font-size:.68rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.5rem}
+
+/* ===================== ALARMS ===================== */
+.alarm-item{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem;display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;transition:border-color .2s}
+.alarm-item.on{border-color:rgba(245,166,35,.35)}
+.al-time{font-family:'Unbounded',sans-serif;font-size:1.5rem;font-weight:900;color:var(--gold)}
+.al-label{font-size:.73rem;color:var(--soft);margin-top:.1rem}
+.al-days{font-size:.6rem;color:var(--muted);margin-top:.1rem}
+.toggle{position:relative;width:44px;height:24px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.tslider{position:absolute;inset:0;background:var(--border);border-radius:24px;cursor:pointer;transition:background .3s}
+.tslider::before{content:'';position:absolute;width:18px;height:18px;left:3px;top:3px;background:var(--soft);border-radius:50%;transition:transform .3s,background .3s}
+.toggle input:checked+.tslider{background:var(--orange)}
+.toggle input:checked+.tslider::before{transform:translateX(20px);background:#fff}
+
+/* ===================== WORKOUTS ===================== */
+.ex-item{display:flex;align-items:center;gap:.7rem;padding:.45rem 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.82rem;color:var(--soft)}
+.ex-item:last-child{border-bottom:none}
+.ex-item input[type=checkbox]{accent-color:var(--green);width:15px;height:15px;cursor:pointer;flex-shrink:0}
+.ex-item.done{text-decoration:line-through;color:var(--muted)}
+.ex-sets{margin-left:auto;font-size:.68rem;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.prog-bar{height:3px;background:var(--border);border-radius:2px;margin-top:.6rem}
+.prog-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--orange),var(--gold));transition:width .4s}
+
+/* ===================== HABITS ===================== */
+.hgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:.5rem}
+.hgrid-lbl{font-size:.52rem;color:var(--muted);text-align:center;padding-bottom:3px;font-weight:700}
+.hdot{aspect-ratio:1;border-radius:4px;background:var(--border);border:none;cursor:pointer;transition:background .15s,transform .1s;min-height:20px}
+.hdot:active{transform:scale(.85)}
+.hdot.d0{background:var(--orange)}
+.hdot.d1{background:var(--green)}
+.hdot.d2{background:#6b7fe3}
+.hdot.d3{background:#fc8181}
+.hdot.today{box-shadow:0 0 0 2px var(--gold)}
+.hstreak{font-family:'Unbounded',sans-serif;font-size:.68rem;color:var(--orange);font-weight:700}
+
+/* ===================== MUSIC ===================== */
+.track{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:.8rem 1rem;margin-bottom:.5rem;display:flex;align-items:center;gap:.7rem;transition:border-color .2s}
+.track:hover{border-color:rgba(245,166,35,.25)}
+.t-num{font-family:'Unbounded',sans-serif;font-size:.6rem;color:var(--muted);min-width:16px;text-align:center}
+.t-info{flex:1;min-width:0}
+.t-name{font-size:.85rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t-artist{font-size:.7rem;color:var(--muted);margin-top:.1rem}
+.t-play{width:34px;height:34px;border-radius:50%;background:var(--orange);border:none;color:#0f0d08;font-size:.85rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;text-decoration:none;transition:opacity .2s}
+.t-play:hover{opacity:.82}
+
+/* ===================== WALLPAPER ===================== */
+.wp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin-bottom:1rem}
+.wpp{aspect-ratio:9/16;border-radius:10px;cursor:pointer;border:2px solid transparent;background-size:cover;background-position:center;position:relative;overflow:hidden;transition:border-color .2s,transform .15s}
+.wpp:active{transform:scale(.95)}
+.wpp.sel{border-color:var(--orange)}
+.wpp-lbl{position:absolute;bottom:0;left:0;right:0;padding:.3rem;background:rgba(0,0,0,.6);font-size:.53rem;font-weight:700;text-align:center;color:var(--soft);letter-spacing:.04em}
+.wpp.sel .wpp-lbl{color:var(--gold)}
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:1.5rem 1rem;text-align:center;cursor:pointer;transition:border-color .2s;margin-bottom:.8rem}
+.upload-zone:hover{border-color:var(--orange)}
+input[type=range]{width:100%;accent-color:var(--orange);cursor:pointer}
+
+/* ===================== ALARM RING ===================== */
+#ringOverlay{display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.88);align-items:center;justify-content:center;flex-direction:column;gap:.8rem}
+#ringOverlay.active{display:flex;animation:fadeUp .3s ease}
+.ring-time{font-family:'Unbounded',sans-serif;font-size:3.5rem;font-weight:900;color:var(--gold);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+
+/* ===================== TOAST ===================== */
+#toast{position:fixed;bottom:85px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--orange);color:#0f0d08;font-family:'Unbounded',sans-serif;font-size:.68rem;font-weight:700;padding:.6rem 1.3rem;border-radius:100px;z-index:8000;opacity:0;transition:all .3s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+
+/* ===================== AUDIO PLAYER ===================== */
+.audio-player {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 1rem 1.1rem;
+  margin-bottom: .7rem;
+}
+.ap-now {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  margin-bottom: .8rem;
+  padding-bottom: .8rem;
+  border-bottom: 1px solid var(--border);
+}
+.ap-disc {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--orange), var(--gold));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+  transition: transform 1s linear;
+}
+.ap-disc.spinning { animation: spin 3s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.ap-info { flex: 1; min-width: 0; }
+.ap-track-name { font-size: .88rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-track-artist { font-size: .7rem; color: var(--muted); margin-top: .1rem; }
+.ap-controls {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .6rem;
+}
+.ap-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--soft);
+  font-size: .9rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s;
+  flex-shrink: 0;
+}
+.ap-btn:hover { border-color: var(--orange); color: var(--orange); }
+.ap-btn.play-btn { background: var(--orange); border-color: var(--orange); color: #0f0d08; width: 44px; height: 44px; font-size: 1rem; }
+.ap-progress {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin-bottom: .5rem;
+}
+.ap-time { font-size: .62rem; color: var(--muted); font-family: 'Unbounded', sans-serif; white-space: nowrap; }
+.ap-bar {
+  flex: 1;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  cursor: pointer;
+  position: relative;
+}
+.ap-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--orange), var(--gold));
+  border-radius: 2px;
+  pointer-events: none;
+  transition: width .1s;
+}
+.ap-volume {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .7rem;
+  color: var(--muted);
+}
+.ap-volume input { flex: 1; accent-color: var(--orange); }
+.local-track {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: .7rem 1rem;
+  margin-bottom: .4rem;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  cursor: pointer;
+  transition: border-color .2s;
+}
+.local-track:hover { border-color: rgba(245,166,35,.3); }
+.local-track.playing { border-color: var(--orange); background: rgba(245,166,35,.06); }
+.lt-icon { font-size: 1.1rem; flex-shrink: 0; }
+.lt-info { flex: 1; min-width: 0; }
+.lt-name { font-size: .82rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lt-size { font-size: .65rem; color: var(--muted); margin-top: .1rem; }
+
+/* ===================== MISC ===================== */
+.badge{display:inline-block;font-size:.58rem;font-weight:700;padding:.15rem .45rem;border-radius:100px;letter-spacing:.07em;text-transform:uppercase}
+.divider{height:1px;background:var(--border);margin:.8rem 0}
+</style>
+</head>
+<body>
+
+<div id="wpLayer"></div>
+<div id="wpOverlay"></div>
+
+<!-- ============================================================ ONBOARDING -->
+<div id="onboarding">
+  <div class="ob-step active" id="ob0">
+    <img class="ob-img" src="https://i.imgur.com/placeholder.png" onerror="this.style.display='none'" alt="">
+    <div style="font-size:4rem;margin-bottom:.8rem">🍎</div>
+    <div class="ob-title">Applejack's Schedule</div>
+    <div class="ob-desc">Привет, дорогой друг! Я Эплджек — и это твой личный планер. Давай покажу что тут есть, не переживай — недолго!</div>
+    <div class="ob-dots" id="obDots"></div>
+    <button class="ob-btn" onclick="obNext()">Поехали! →</button>
+    <button class="ob-skip" onclick="obSkip()">Пропустить</button>
+  </div>
+  <div class="ob-step" id="ob1">
+    <div class="ob-icon">📅</div>
+    <div class="ob-title">Расписание</div>
+    <div class="ob-desc">Твои 7 дней с расписанием по часам. Можно <strong style="color:var(--gold)">редактировать каждый блок</strong> — добавлять, удалять и менять время. Всё сохраняется на телефоне.</div>
+    <div class="ob-dots" id="obDots1"></div>
+    <button class="ob-btn" onclick="obNext()">Дальше →</button>
+    <button class="ob-skip" onclick="obSkip()">Пропустить</button>
+  </div>
+  <div class="ob-step" id="ob2">
+    <div class="ob-icon">⏰</div>
+    <div class="ob-title">Будильники</div>
+    <div class="ob-desc">Будильники которые <strong style="color:var(--gold)">реально звенят</strong> прямо в браузере. Уже стоят на 06:20 и 19:00. Можешь добавить свои на любые дни.</div>
+    <div class="ob-dots" id="obDots2"></div>
+    <button class="ob-btn" onclick="obNext()">Дальше →</button>
+    <button class="ob-skip" onclick="obSkip()">Пропустить</button>
+  </div>
+  <div class="ob-step" id="ob3">
+    <div class="ob-icon">💪</div>
+    <div class="ob-title">Тренировки</div>
+    <div class="ob-desc">Планы тренировок на каждый день — с <strong style="color:var(--gold)">чекбоксами и прогрессом</strong>. Упражнения можно редактировать под себя.</div>
+    <div class="ob-dots" id="obDots3"></div>
+    <button class="ob-btn" onclick="obNext()">Дальше →</button>
+    <button class="ob-skip" onclick="obSkip()">Пропустить</button>
+  </div>
+  <div class="ob-step" id="ob4">
+    <div class="ob-icon">📊</div>
+    <div class="ob-title">Привычки</div>
+    <div class="ob-desc">Трекер привычек на весь месяц. Физика, спорт, сон — отмечай каждый день. Видишь стрик 🔥 и процент выполнения.</div>
+    <div class="ob-dots" id="obDots4"></div>
+    <button class="ob-btn" onclick="obNext()">Дальше →</button>
+    <button class="ob-skip" onclick="obSkip()">Пропустить</button>
+  </div>
+  <div class="ob-step" id="ob5">
+    <div class="ob-icon">🎵</div>
+    <div class="ob-title">Музыка + Советы</div>
+    <div class="ob-desc">Плейлист с твоими треками и песнями МЛП — открывает YouTube. И советы от меня лично — по учёбе, спорту и жизни. 🍎</div>
+    <div class="ob-dots" id="obDots5"></div>
+    <button class="ob-btn" onclick="obNext()">Дальше →</button>
+    <button class="ob-skip" onclick="obSkip()">Пропустить</button>
+  </div>
+  <div class="ob-step" id="ob6">
+    <div class="ob-icon">🖼</div>
+    <div class="ob-title">Обои и персонализация</div>
+    <div class="ob-desc">Меняй обои — 8 пресетов или своё фото. Регулируй затемнение. Всё приложение под тебя.</div>
+    <div class="ob-dots" id="obDots6"></div>
+    <button class="ob-btn" onclick="obSkip()">Начать! 🍎</button>
+  </div>
+</div>
+
+<!-- ============================================================ ALARM RING -->
+<div id="ringOverlay">
+  <div style="font-size:2.5rem">🍎</div>
+  <div class="ring-time" id="ringTime">06:20</div>
+  <div id="ringLabel" style="font-size:1rem;color:var(--soft)">Подъём!</div>
+  <p style="color:var(--soft);font-size:.78rem;text-align:center;padding:0 2rem;margin-top:.3rem;line-height:1.6">"Сначала работа, потом отдых — вставай!"</p>
+  <button class="btn btn-sm" style="width:180px;margin-top:.8rem" onclick="dismissAlarm()">✓ Встаю!</button>
+</div>
+
+<div id="toast"></div>
+
+<!-- ============================================================ EDIT MODAL -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Редактировать блок</div>
+    <input class="inp" id="eTime" type="text" placeholder="Время (напр. 07:30–14:50)">
+    <input class="inp" id="eTitle" type="text" placeholder="Название">
+    <input class="inp" id="eNote" type="text" placeholder="Заметка (необязательно)">
+    <div class="mrow" style="margin-bottom:.5rem">
+      <select class="inp" id="eType">
+        <option value="ts">😴 Сон / подъём</option>
+        <option value="tc">🏫 Школа</option>
+        <option value="td">⚛️ Учёба</option>
+        <option value="tp">💪 Спорт</option>
+        <option value="te">🇬🇧 Английский</option>
+        <option value="tf">🍽 Еда / дом</option>
+        <option value="tr">🌙 Отдых</option>
+        <option value="">📌 Другое</option>
+      </select>
+    </div>
+    <div class="mrow">
+      <button class="btn" onclick="saveBlock()">Сохранить</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Отмена</button>
+      <button class="btn btn-danger" id="delBtn" onclick="deleteBlock()" style="display:none">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ EXERCISE MODAL -->
+<div class="modal-bg" id="exModal">
+  <div class="modal">
+    <div class="modal-title" id="exModalTitle">Упражнение</div>
+    <input class="inp" id="exName" type="text" placeholder="Название упражнения">
+    <input class="inp" id="exSets" type="text" placeholder="Подходы (напр. 4×15)">
+    <div class="mrow">
+      <button class="btn" onclick="saveExercise()">Сохранить</button>
+      <button class="btn btn-ghost" onclick="closeExModal()">Отмена</button>
+      <button class="btn btn-danger" id="exDelBtn" onclick="deleteExercise()" style="display:none">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ HEADER -->
+<header>
+  <div class="hdr-row">
+    <div class="hdr-icon">🍎</div>
+    <div>
+      <div class="hdr-title">Applejack's Schedule</div>
+      <div class="hdr-sub">@Castlord &amp; AJ project</div>
+    </div>
+    <div class="hdr-clock">
+      <div class="hdr-time" id="clock">--:--</div>
+      <div class="hdr-date" id="dateStr">...</div>
+    </div>
+  </div>
+  <div class="aj-quote">
+    <div class="aj-q-icon">🤠</div>
+    <div>
+      <div class="aj-q-text" id="quoteText">...</div>
+      <div class="aj-q-who">— Эплджек</div>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ====== SCHEDULE ====== -->
+<div class="screen active" id="s-schedule">
+  <div class="sec">📅 Расписание</div>
+  <div class="dtabs" id="schedTabs"></div>
+  <div id="timeline"></div>
+  <button class="btn" style="margin-top:.5rem" onclick="openAddBlock()">+ Добавить блок</button>
+</div>
+
+<!-- ====== ALARMS ====== -->
+<div class="screen" id="s-alarms">
+  <div class="sec">⏰ Будильники</div>
+  <div id="alarmList"></div>
+  <div class="card" style="margin-top:.5rem">
+    <h3>Новый будильник</h3>
+    <input class="inp" type="time" id="newAlarmTime" value="06:20">
+    <input class="inp" type="text" id="newAlarmLabel" placeholder="Название">
+    <div style="display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.5rem" id="alarmDays"></div>
+    <button class="btn" onclick="addAlarm()">Добавить</button>
+  </div>
+</div>
+
+<!-- ====== WORKOUT ====== -->
+<div class="screen" id="s-workout">
+  <div class="sec">💪 Тренировки</div>
+  <div class="dtabs" id="workoutTabs"></div>
+  <div id="workoutContent"></div>
+</div>
+
+<!-- ====== HABITS ====== -->
+<div class="screen" id="s-habits">
+  <div class="sec">📊 Привычки</div>
+  <div id="habitMonthLbl" style="font-size:.7rem;color:var(--muted);margin-bottom:.8rem;letter-spacing:.08em;text-transform:uppercase"></div>
+  <div id="habitCards"></div>
+  <div class="card">
+    <h3>Добавить привычку</h3>
+    <div style="display:flex;gap:.5rem;margin-top:.3rem">
+      <input class="inp" id="newHabitEmoji" placeholder="🔥" style="width:50px;text-align:center;flex-shrink:0">
+      <input class="inp" id="newHabitName" placeholder="Название">
+      <button class="btn btn-ghost" onclick="addHabit()" style="flex-shrink:0;padding:.5rem .8rem">+</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== MUSIC ====== -->
+<div class="screen" id="s-music">
+  <div class="sec">🎵 Музыка</div>
+
+  <!-- Audio Player -->
+  <div class="audio-player" id="audioPlayer" style="display:none">
+    <div class="ap-now">
+      <div class="ap-disc" id="apDisc">🎵</div>
+      <div class="ap-info">
+        <div class="ap-track-name" id="apTrackName">Нет трека</div>
+        <div class="ap-track-artist" id="apTrackArtist">—</div>
+      </div>
+    </div>
+    <div class="ap-controls">
+      <button class="ap-btn" onclick="apPrev()" title="Назад">⏮</button>
+      <button class="ap-btn play-btn" id="apPlayBtn" onclick="apToggle()">▶</button>
+      <button class="ap-btn" onclick="apNext()" title="Следующий">⏭</button>
+      <button class="ap-btn" id="apShuffleBtn" onclick="apToggleShuffle()" title="Перемешать" style="margin-left:auto;font-size:.75rem">🔀</button>
+      <button class="ap-btn" id="apLoopBtn" onclick="apToggleLoop()" title="Повтор" style="font-size:.75rem">🔁</button>
+    </div>
+    <div class="ap-progress">
+      <div class="ap-time" id="apCurTime">0:00</div>
+      <div class="ap-bar" id="apBar" onclick="apSeek(event)">
+        <div class="ap-bar-fill" id="apBarFill" style="width:0%"></div>
+      </div>
+      <div class="ap-time" id="apDurTime">0:00</div>
+    </div>
+    <div class="ap-volume">🔈 <input type="range" min="0" max="100" value="80" oninput="apSetVol(this.value)"> 🔊</div>
+  </div>
+
+  <!-- Upload local files -->
+  <div class="card">
+    <h3>🎧 Своя музыка (с телефона)</h3>
+    <div class="upload-zone" onclick="document.getElementById('audioUpload').click()" style="margin-top:.4rem;padding:1rem">
+      <input type="file" id="audioUpload" accept="audio/*" multiple style="display:none" onchange="handleAudioUpload(event)">
+      <div style="font-size:1.5rem;margin-bottom:.2rem">📂</div>
+      <div style="font-size:.75rem;color:var(--muted)">Загрузи MP3 / M4A / WAV<br><span style="font-size:.65rem">Несколько файлов сразу</span></div>
+    </div>
+    <div id="localTracks"></div>
+  </div>
+
+  <!-- Online playlist -->
+  <div class="card">
+    <h3>🌐 Онлайн треки</h3>
+    <div id="musicList"></div>
+    <div style="margin-top:.5rem">
+      <input class="inp" id="newTrackName" placeholder="Название · Исполнитель">
+      <input class="inp" id="newTrackUrl" placeholder="Ссылка (YouTube, Spotify...)">
+      <button class="btn" onclick="addTrack()">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== TIPS ====== -->
+<div class="screen" id="s-tips">
+  <div class="sec">🍎 Советы</div>
+  <div id="tipsContent"></div>
+</div>
+
+<!-- ====== WALLPAPER ====== -->
+<div class="screen" id="s-wp">
+  <div class="sec">🖼 Обои</div>
+  <div class="wp-grid" id="wpGrid"></div>
+  <div class="upload-zone" onclick="document.getElementById('wpUpload').click()">
+    <input type="file" id="wpUpload" accept="image/*" style="display:none" onchange="handleWpUpload(event)">
+    <div style="font-size:1.8rem;margin-bottom:.3rem">📸</div>
+    <div style="font-size:.78rem;color:var(--muted)">Своё фото (до 5MB)</div>
+  </div>
+  <div class="card">
+    <h3>Затемнение</h3>
+    <input type="range" id="overlayRange" min="0" max="92" value="75" oninput="setOverlay(this.value)" style="margin-top:.5rem">
+    <div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--muted);margin-top:.2rem"><span>Светло</span><span id="overlayPct">75%</span><span>Темно</span></div>
+  </div>
+  <button class="btn btn-ghost" style="width:100%;margin-top:.3rem" onclick="resetWp()">Сбросить обои</button>
+</div>
+
+</main>
+
+<!-- ============================================================ BOTTOM NAV -->
+<nav class="bnav">
+  <button class="ni active" onclick="nav('schedule',this)"><span class="ni-icon">📅</span>День</button>
+  <button class="ni" onclick="nav('alarms',this)"><span class="ni-icon">⏰</span>Будильник</button>
+  <button class="ni" onclick="nav('workout',this)"><span class="ni-icon">💪</span>Спорт</button>
+  <button class="ni" onclick="nav('habits',this)"><span class="ni-icon">📊</span>Привычки</button>
+  <button class="ni" onclick="nav('music',this)"><span class="ni-icon">🎵</span>Музыка</button>
+  <button class="ni" onclick="nav('tips',this)"><span class="ni-icon">🍎</span>Советы</button>
+  <button class="ni" onclick="nav('wp',this)"><span class="ni-icon">🖼</span>Обои</button>
+</nav>
+
+<script>
+'use strict';
+// ================================================================
+//  CONSTANTS
+// ================================================================
+const DAYS  = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+const DSHORT= ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+const MONTH_NAMES = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+
+const DEFAULT_SCHEDULE = {
+  1:[
+    {id:101,time:'06:20',title:'⏰ Подъём',note:'',type:'ts'},
+    {id:102,time:'07:30–14:50',title:'🏫 Школа',note:'',type:'tc'},
+    {id:103,time:'15:00–16:00',title:'📐 Алгебра',note:'В той же школе',type:'tc'},
+    {id:104,time:'16:30–17:30',title:'🇬🇧 Английский',note:'В другом месте',type:'te'},
+    {id:105,time:'18:20–19:00',title:'🏠 Домой · поесть',note:'',type:'tf'},
+    {id:106,time:'19:00–21:00',title:'⚛️ Физика',note:'Строго 2 часа',type:'td'},
+    {id:107,time:'21:00 →',title:'🌙 Отдых',note:'',type:'tr'},
+  ],
+  2:[
+    {id:201,time:'06:20',title:'⏰ Подъём',note:'',type:'ts'},
+    {id:202,time:'07:30–14:50',title:'🏫 Школа',note:'',type:'tc'},
+    {id:203,time:'~15:30',title:'🎬 Кино (по желанию)',note:'Или домой и спорт',type:'tr'},
+    {id:204,time:'16:00–18:00',title:'💪 Спорт',note:'Если нет кино',type:'tp'},
+    {id:205,time:'19:00–21:00',title:'⚛️ Физика',note:'2 часа',type:'td'},
+  ],
+  3:[
+    {id:301,time:'06:00',title:'⏰ Подъём',note:'',type:'ts'},
+    {id:302,time:'07:30–14:50',title:'🏫 Школа',note:'',type:'tc'},
+    {id:303,time:'~15:20',title:'🏠 Домой · поесть',note:'',type:'tf'},
+    {id:304,time:'16:20 → выйти',title:'🚶 Выйти на английский',note:'',type:'te'},
+    {id:305,time:'17:30–18:30',title:'🇬🇧 Английский',note:'1 час',type:'te'},
+    {id:306,time:'19:20',title:'🏠 Домой · поесть',note:'',type:'tf'},
+    {id:307,time:'20:00–22:00',title:'⚛️ Физика',note:'2 часа',type:'td'},
+  ],
+  4:[
+    {id:401,time:'06:00',title:'⏰ Подъём',note:'',type:'ts'},
+    {id:402,time:'07:30–14:50',title:'🏫 Школа',note:'',type:'tc'},
+    {id:403,time:'15:30–17:30',title:'👨‍🏫 Репетитор',note:'Физика 2 часа',type:'td'},
+    {id:404,time:'~19:00',title:'🏠 Домой · поесть',note:'',type:'tf'},
+    {id:405,time:'20:00–22:00',title:'⚛️ Физика',note:'2 часа',type:'td'},
+  ],
+  5:[
+    {id:501,time:'06:20',title:'⏰ Подъём',note:'',type:'ts'},
+    {id:502,time:'07:30–14:50',title:'🏫 Школа',note:'',type:'tc'},
+    {id:503,time:'15:20',title:'🏠 Домой · поесть',note:'',type:'tf'},
+    {id:504,time:'16:00–18:00',title:'💪 Спорт',note:'2 часа',type:'tp'},
+    {id:505,time:'19:00–21:00',title:'⚛️ Физика',note:'2 часа',type:'td'},
+    {id:506,time:'21:00 →',title:'🌙 Конец недели!',note:'Отдыхай',type:'tr'},
+  ],
+  6:[
+    {id:601,time:'до 11:30',title:'😴 Выспаться',note:'',type:'ts'},
+    {id:602,time:'12:00–14:00',title:'💪 Спорт',note:'2 часа',type:'tp'},
+    {id:603,time:'15:00–17:00',title:'⚛️ Физика',note:'2 часа',type:'td'},
+    {id:604,time:'18:00–19:00',title:'🏃 Вечерний спорт',note:'1 час',type:'tp'},
+    {id:605,time:'19:30 →',title:'👨‍🍳 Готовить впервые!',note:'Смелее!',type:'tf'},
+  ],
+  0:[
+    {id:701,time:'до 11:30',title:'😴 Выспаться',note:'',type:'ts'},
+    {id:702,time:'12:00–14:00',title:'💪 Спорт',note:'2 часа',type:'tp'},
+    {id:703,time:'15:00–17:00',title:'⚛️ Физика',note:'2 часа',type:'td'},
+    {id:704,time:'18:00–19:00',title:'🏃 Вечерний спорт',note:'1 час',type:'tp'},
+    {id:705,time:'19:30–20:30',title:'📚 Домашние задания',note:'',type:'td'},
+    {id:706,time:'20:30 →',title:'✅ Подготовка к неделе',note:'Сложи рюкзак, ляг пораньше',type:'tr'},
+  ],
+};
+
+const DEFAULT_WORKOUTS = {
+  2:{title:'Вторник · Кардио',exercises:[
+    {id:1,name:'Разминка — прыжки/бег',sets:'10 мин'},
+    {id:2,name:'Отжимания',sets:'4×15'},
+    {id:3,name:'Приседания',sets:'4×20'},
+    {id:4,name:'Планка',sets:'4×45 сек'},
+    {id:5,name:'Скручивания на пресс',sets:'3×20'},
+    {id:6,name:'Берпи',sets:'3×10'},
+    {id:7,name:'Подтягивания',sets:'3×макс'},
+    {id:8,name:'Растяжка',sets:'15 мин'},
+  ]},
+  5:{title:'Пятница · Силовая',exercises:[
+    {id:1,name:'Разминка',sets:'10 мин'},
+    {id:2,name:'Приседания с весом',sets:'5×12'},
+    {id:3,name:'Жим / отжимания',sets:'4×12'},
+    {id:4,name:'Становая тяга',sets:'4×10'},
+    {id:5,name:'Тяга к поясу',sets:'3×12'},
+    {id:6,name:'Жим плеч',sets:'3×12'},
+    {id:7,name:'Планка + боковая',sets:'3×45 сек'},
+    {id:8,name:'Заминка',sets:'15 мин'},
+  ]},
+  6:{title:'Суббота · Утренняя',exercises:[
+    {id:1,name:'Бег / кардио',sets:'30 мин'},
+    {id:2,name:'Выпады',sets:'4×15 каждая'},
+    {id:3,name:'Отжимания',sets:'4×20'},
+    {id:4,name:'Подъём ног',sets:'3×15'},
+    {id:5,name:'Планка',sets:'3×60 сек'},
+    {id:6,name:'Растяжка',sets:'15 мин'},
+  ]},
+  0:{title:'Воскресенье · Лёгкая',exercises:[
+    {id:1,name:'Прогулка / лёгкий бег',sets:'30 мин'},
+    {id:2,name:'Йога / растяжка',sets:'30 мин'},
+    {id:3,name:'Подтягивания',sets:'3×макс'},
+    {id:4,name:'Отжимания',sets:'3×15'},
+    {id:5,name:'Дыхание',sets:'10 мин'},
+  ]},
+};
+
+const DEFAULT_HABITS = [
+  {id:1,name:'Физика',emoji:'⚛️',color:'d0'},
+  {id:2,name:'Спорт',emoji:'💪',color:'d1'},
+  {id:3,name:'Сон до 23:00',emoji:'😴',color:'d2'},
+  {id:4,name:'Английский',emoji:'🇬🇧',color:'d3'},
+];
+
+const DEFAULT_TRACKS = [
+  {id:1,name:'Last Nite',artist:'The Strokes',url:'https://www.youtube.com/results?search_query=The+Strokes+Last+Nite'},
+  {id:2,name:'Reptilia',artist:'The Strokes',url:'https://www.youtube.com/results?search_query=The+Strokes+Reptilia'},
+  {id:3,name:'The Less I Know The Better',artist:'Tame Impala',url:'https://www.youtube.com/results?search_query=Tame+Impala+The+Less+I+Know+The+Better'},
+  {id:4,name:'Feels Like We Only Go Backwards',artist:'Tame Impala',url:'https://www.youtube.com/results?search_query=Tame+Impala+Feels+Like+We+Only+Go+Backwards'},
+  {id:5,name:'Smells Like Teen Spirit',artist:'Nirvana',url:'https://www.youtube.com/results?search_query=Nirvana+Smells+Like+Teen+Spirit'},
+  {id:6,name:'Come as You Are',artist:'Nirvana',url:'https://www.youtube.com/results?search_query=Nirvana+Come+as+You+Are'},
+  {id:7,name:'Take Me Home Country Roads',artist:'John Denver',url:'https://www.youtube.com/results?search_query=John+Denver+Take+Me+Home+Country+Roads'},
+  {id:8,name:'Ring of Fire',artist:'Johnny Cash',url:'https://www.youtube.com/results?search_query=Johnny+Cash+Ring+of+Fire'},
+  {id:9,name:'Lalala',artist:'bbno$',url:'https://www.youtube.com/results?search_query=bbno+lalala'},
+  {id:10,name:'This Day Aria',artist:'MLP',url:'https://www.youtube.com/results?search_query=my+little+pony+this+day+aria'},
+  {id:11,name:'You Are Gonna Go Far',artist:'MLP - Applejack',url:'https://www.youtube.com/results?search_query=my+little+pony+you+gonna+go+far'},
+  {id:12,name:'The Magic Inside',artist:'MLP - Coloratura',url:'https://www.youtube.com/results?search_query=my+little+pony+the+magic+inside'},
+  {id:13,name:'Winter Wrap Up',artist:'MLP - All Cast',url:'https://www.youtube.com/results?search_query=my+little+pony+winter+wrap+up'},
+  {id:14,name:'Smile Song',artist:'MLP - Pinkie Pie',url:'https://www.youtube.com/results?search_query=my+little+pony+smile+song'},
+  {id:15,name:'Art of the Dress',artist:'MLP - Rarity',url:'https://www.youtube.com/results?search_query=my+little+pony+art+of+the+dress'},
+  {id:16,name:'Apples to the Core',artist:'MLP - Apple Family',url:'https://www.youtube.com/results?search_query=my+little+pony+apples+to+the+core'},
+  {id:17,name:'True True Friend',artist:'MLP - All Cast',url:'https://www.youtube.com/results?search_query=my+little+pony+true+true+friend'},
+  {id:18,name:'Bats!',artist:'MLP - Fluttershy',url:'https://www.youtube.com/results?search_query=my+little+pony+bats+song'},
+  {id:19,name:'Love is in Bloom',artist:'MLP - Twilight',url:'https://www.youtube.com/results?search_query=my+little+pony+love+is+in+bloom'},
+];
+
+const AJ_QUOTES = [
+  'Честность и старание важнее всего — не забывай.',
+  'Сначала работа, потом отдых.',
+  'Если собираешься что-то делать — делай до конца и хорошо.',
+  'Лень не приведёт ни к чему хорошему, попробуй вложить силы.',
+  'Устал? Значит работал. Отдохни — и снова в бой.',
+  'Маленький шаг каждый день — и через месяц увидишь результат.',
+  'Мотивация приходит и уходит. Дисциплина остаётся.',
+];
+
+const WP_PRESETS = [
+  {id:'farm',   label:'Ферма',    css:'linear-gradient(160deg,#1a2e0a 0%,#2d4a10 30%,#8B5E3C 70%,#3d2010 100%)'},
+  {id:'sunset', label:'Закат',    css:'linear-gradient(180deg,#0d0510 0%,#6b1f4a 30%,#c0392b 60%,#f5a623 85%,#e8c547 100%)'},
+  {id:'night',  label:'Ночь',     css:'linear-gradient(180deg,#020408 0%,#0a0f1e 40%,#0d1535 70%,#1a0d35 100%)'},
+  {id:'forest', label:'Лес',      css:'linear-gradient(160deg,#010d04 0%,#0a2010 40%,#143d1a 70%,#1f5c26 100%)'},
+  {id:'gold',   label:'Золото',   css:'linear-gradient(135deg,#0f0a00 0%,#1f1500 35%,#3d2800 60%,#6b4500 80%,#8B5E3C 100%)'},
+  {id:'ocean',  label:'Океан',    css:'linear-gradient(180deg,#000d1a 0%,#001f3f 40%,#003366 70%,#0a4f7a 100%)'},
+  {id:'galaxy', label:'Галактика',css:'linear-gradient(160deg,#05020f 0%,#120820 40%,#1e0d35 65%,#2d0f4a 100%)'},
+  {id:'none',   label:'Нет',      css:''},
+];
+
+// ================================================================
+//  STATE
+// ================================================================
+function ls(key,def){try{const v=localStorage.getItem(key);return v?JSON.parse(v):def}catch{return def}}
+function ss(key,val){try{localStorage.setItem(key,JSON.stringify(val))}catch{}}
+
+let schedule  = ls('aj3_schedule', DEFAULT_SCHEDULE);
+let workouts  = ls('aj3_workouts', DEFAULT_WORKOUTS);
+let alarms    = ls('aj3_alarms', [{id:1,time:'06:20',label:'Подъём!',days:[1,2,3,4,5],on:true},{id:2,time:'06:00',label:'Подъём (ср/чт)',days:[3,4],on:true},{id:3,time:'19:00',label:'Физика!',days:[1,2,3,4,5],on:true}]);
+let habits    = ls('aj3_habits', DEFAULT_HABITS);
+let tracks    = ls('aj3_tracks', DEFAULT_TRACKS);
+let wpState   = ls('aj3_wp', {type:'preset',id:'farm',overlay:75,custom:null});
+
+let schedDay  = new Date().getDay();
+let workoutDay= new Date().getDay();
+let lastAlarmMin = '';
+
+// modal state
+let editingDay=1, editingBlockId=null;
+let editingWorkoutDay=1, editingExIdx=null;
+
+// ================================================================
+//  CLOCK
+// ================================================================
+function updateClock(){
+  const n=new Date();
+  const h=String(n.getHours()).padStart(2,'0'), m=String(n.getMinutes()).padStart(2,'0');
+  document.getElementById('clock').textContent=h+':'+m;
+  document.getElementById('dateStr').textContent=n.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  checkAlarms(n);
+}
+setInterval(updateClock,1000);
+updateClock();
+
+// Quotes
+document.getElementById('quoteText').textContent = AJ_QUOTES[new Date().getDay()%AJ_QUOTES.length];
+
+// ================================================================
+//  ONBOARDING
+// ================================================================
+let obStep=0;
+const OB_TOTAL=7;
+function buildDots(containerId){
+  const c=document.getElementById(containerId);
+  if(!c)return;
+  c.innerHTML='';
+  for(let i=0;i<OB_TOTAL;i++){
+    const d=document.createElement('div');
+    d.className='ob-dot'+(i===obStep?' on':'');
+    c.appendChild(d);
+  }
+}
+function obNext(){
+  document.getElementById('ob'+obStep).classList.remove('active');
+  obStep++;
+  if(obStep>=OB_TOTAL){obSkip();return;}
+  const el=document.getElementById('ob'+obStep);
+  if(el){el.classList.add('active');buildDots('obDots'+obStep);}
+}
+function obSkip(){
+  const ob=document.getElementById('onboarding');
+  ob.style.opacity='0';
+  setTimeout(()=>ob.style.display='none',500);
+  ss('aj3_onboarded',true);
+}
+buildDots('obDots');
+if(ls('aj3_onboarded',false)) obSkip();
+
+// ================================================================
+//  NAVIGATION
+// ================================================================
+function nav(name,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(b=>b.classList.remove('active'));
+  document.getElementById('s-'+name).classList.add('active');
+  btn.classList.add('active');
+  const fns={schedule:renderSchedule,alarms:renderAlarms,workout:renderWorkout,habits:renderHabits,music:renderMusic,tips:renderTips,wp:renderWp};
+  if(fns[name]) fns[name]();
+}
+
+// ================================================================
+//  SCHEDULE
+// ================================================================
+function renderSchedule(){
+  const tabs=document.getElementById('schedTabs');
+  tabs.innerHTML='';
+  DSHORT.forEach((d,i)=>{
+    const b=document.createElement('button');
+    b.className='dtab'+(i===schedDay?' active':'');
+    b.textContent=d;
+    b.onclick=()=>{schedDay=i;renderSchedule()};
+    tabs.appendChild(b);
+  });
+  const tl=document.getElementById('timeline');
+  tl.innerHTML='';
+  const blocks=schedule[schedDay]||[];
+  if(!blocks.length){tl.innerHTML='<p style="color:var(--muted);font-size:.82rem;padding:1rem 0">Нет блоков — добавь!</p>';return;}
+  const wrap=document.createElement('div');
+  wrap.className='timeline';
+  blocks.forEach(b=>{
+    const d=document.createElement('div');
+    d.className='tblock '+b.type;
+    d.innerHTML=`<div class="tb-time">${b.time}</div>
+      <div class="tb-title">${b.title}</div>
+      ${b.note?`<div class="tb-note">${b.note}</div>`:''}
+      <div class="tb-actions">
+        <button class="btn btn-ghost btn-sm" onclick="openEditBlock(${b.id})">✏️ Изменить</button>
+      </div>`;
+    wrap.appendChild(d);
+  });
+  tl.appendChild(wrap);
+}
+
+function openAddBlock(){
+  editingBlockId=null;
+  document.getElementById('modalTitle').textContent='Новый блок — '+DAYS[schedDay];
+  document.getElementById('eTime').value='';
+  document.getElementById('eTitle').value='';
+  document.getElementById('eNote').value='';
+  document.getElementById('eType').value='';
+  document.getElementById('delBtn').style.display='none';
+  document.getElementById('editModal').classList.add('open');
+}
+
+function openEditBlock(id){
+  editingBlockId=id;
+  const block=(schedule[schedDay]||[]).find(b=>b.id===id);
+  if(!block)return;
+  document.getElementById('modalTitle').textContent='Редактировать блок';
+  document.getElementById('eTime').value=block.time;
+  document.getElementById('eTitle').value=block.title;
+  document.getElementById('eNote').value=block.note||'';
+  document.getElementById('eType').value=block.type||'';
+  document.getElementById('delBtn').style.display='inline-flex';
+  document.getElementById('editModal').classList.add('open');
+}
+
+function saveBlock(){
+  const time=document.getElementById('eTime').value.trim();
+  const title=document.getElementById('eTitle').value.trim();
+  const note=document.getElementById('eNote').value.trim();
+  const type=document.getElementById('eType').value;
+  if(!title)return;
+  if(!schedule[schedDay]) schedule[schedDay]=[];
+  if(editingBlockId){
+    const idx=schedule[schedDay].findIndex(b=>b.id===editingBlockId);
+    if(idx>=0) schedule[schedDay][idx]={...schedule[schedDay][idx],time,title,note,type};
+  } else {
+    schedule[schedDay].push({id:Date.now(),time,title,note,type});
+  }
+  ss('aj3_schedule',schedule);
+  closeModal();
+  renderSchedule();
+  toast('Сохранено! 🍎');
+}
+
+function deleteBlock(){
+  if(!editingBlockId)return;
+  schedule[schedDay]=(schedule[schedDay]||[]).filter(b=>b.id!==editingBlockId);
+  ss('aj3_schedule',schedule);
+  closeModal();
+  renderSchedule();
+  toast('Удалено');
+}
+
+function closeModal(){document.getElementById('editModal').classList.remove('open')}
+
+// ================================================================
+//  ALARMS
+// ================================================================
+function renderAlarms(){
+  const c=document.getElementById('alarmList');
+  c.innerHTML='';
+  alarms.forEach((a,i)=>{
+    const div=document.createElement('div');
+    div.className='alarm-item'+(a.on?' on':'');
+    div.innerHTML=`<div>
+      <div class="al-time">${a.time}</div>
+      <div class="al-label">${a.label}</div>
+      <div class="al-days">${a.days.map(d=>DSHORT[d]).join(' ')}</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:.5rem">
+      <label class="toggle"><input type="checkbox" ${a.on?'checked':''} onchange="toggleAlarm(${i},this.checked)"><span class="tslider"></span></label>
+      <button class="btn btn-danger btn-sm" onclick="removeAlarm(${i})">✕</button>
+    </div>`;
+    c.appendChild(div);
+  });
+  // day chips
+  const dc=document.getElementById('alarmDays');
+  dc.innerHTML='';
+  DSHORT.forEach((d,i)=>{
+    const b=document.createElement('button');
+    b.className='dtab'+(i>0&&i<6?' active':'');
+    b.textContent=d;
+    b.style.cssText='padding:.28rem .6rem;font-size:.55rem';
+    b.onclick=()=>b.classList.toggle('active');
+    dc.appendChild(b);
+  });
+}
+
+function addAlarm(){
+  const time=document.getElementById('newAlarmTime').value;
+  const label=document.getElementById('newAlarmLabel').value.trim()||'Будильник';
+  const chips=document.querySelectorAll('#alarmDays .dtab.active');
+  const days=Array.from(chips).map(c=>DSHORT.indexOf(c.textContent));
+  alarms.push({id:Date.now(),time,label,days:days.length?days:[1,2,3,4,5],on:true});
+  ss('aj3_alarms',alarms);
+  renderAlarms();
+  toast('Будильник добавлен!');
+}
+function toggleAlarm(i,v){alarms[i].on=v;ss('aj3_alarms',alarms);renderAlarms()}
+function removeAlarm(i){alarms.splice(i,1);ss('aj3_alarms',alarms);renderAlarms();toast('Удалено')}
+
+function checkAlarms(now){
+  const cur=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  if(cur===lastAlarmMin)return;
+  const day=now.getDay();
+  alarms.forEach(a=>{
+    if(a.on&&a.time===cur&&a.days.includes(day)){
+      lastAlarmMin=cur;
+      fireAlarm(a);
+    }
+  });
+}
+
+function fireAlarm(a){
+  document.getElementById('ringTime').textContent=a.time;
+  document.getElementById('ringLabel').textContent=a.label;
+  document.getElementById('ringOverlay').classList.add('active');
+  if(navigator.vibrate) navigator.vibrate([500,200,500,200,500]);
+  try{
+    const ctx=new(window.AudioContext||window.webkitAudioContext)();
+    for(let i=0;i<6;i++){
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.connect(g);g.connect(ctx.destination);
+      o.frequency.value=880;
+      g.gain.setValueAtTime(.3,ctx.currentTime+i*.5);
+      g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+i*.5+.4);
+      o.start(ctx.currentTime+i*.5);o.stop(ctx.currentTime+i*.5+.4);
+    }
+  }catch(e){}
+}
+function dismissAlarm(){
+  document.getElementById('ringOverlay').classList.remove('active');
+  if(navigator.vibrate)navigator.vibrate(0);
+}
+
+// ================================================================
+//  WORKOUTS
+// ================================================================
+function renderWorkout(){
+  const tabs=document.getElementById('workoutTabs');
+  tabs.innerHTML='';
+  DSHORT.forEach((d,i)=>{
+    const b=document.createElement('button');
+    b.className='dtab'+(i===workoutDay?' active':'');
+    b.textContent=d;
+    b.onclick=()=>{workoutDay=i;renderWorkout()};
+    tabs.appendChild(b);
+  });
+  const c=document.getElementById('workoutContent');
+  const w=workouts[workoutDay];
+  if(!w){
+    c.innerHTML=`<div class="card" style="text-align:center;padding:1.5rem">
+      <div style="font-size:1.8rem;margin-bottom:.4rem">😌</div>
+      <div style="font-size:.85rem;color:var(--soft)">Нет тренировки</div>
+      <div style="font-size:.72rem;color:var(--muted);margin-top:.2rem">Отдых тоже важен</div>
+      <button class="btn" style="margin-top:.8rem" onclick="createWorkout()">+ Создать тренировку</button>
+    </div>`;
+    return;
+  }
+  const key=`aj3_wcheck_${workoutDay}_${new Date().toDateString()}`;
+  const checks=ls(key,{});
+  const done=w.exercises.filter((_,i)=>checks[i]).length;
+  const pct=w.exercises.length?Math.round(done/w.exercises.length*100):0;
+
+  c.innerHTML=`<div class="card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.7rem">
+      <div style="font-family:'Unbounded',sans-serif;font-size:.8rem;font-weight:700">${w.title}</div>
+      <button class="btn btn-ghost btn-sm" onclick="addExercise()">+ Упражнение</button>
+    </div>
+    <ul id="exList" style="list-style:none"></ul>
+    <div class="prog-bar"><div class="prog-fill" style="width:${pct}%"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:.68rem;color:var(--muted);margin-top:.3rem">
+      <span>${done} из ${w.exercises.length}</span><span>${pct}%</span>
+    </div>
+    <div style="display:flex;gap:.4rem;margin-top:.6rem">
+      <button class="btn btn-ghost btn-sm" onclick="resetWorkout()">Сбросить</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteWorkoutDay()">Удалить день</button>
+    </div>
+  </div>`;
+
+  const list=document.getElementById('exList');
+  w.exercises.forEach((ex,i)=>{
+    const li=document.createElement('li');
+    li.className='ex-item'+(checks[i]?' done':'');
+    li.innerHTML=`<input type="checkbox" ${checks[i]?'checked':''} onchange="checkEx(${i},this.checked)">
+      <span>${ex.name}</span>
+      <span class="ex-sets">${ex.sets}</span>
+      <button class="btn btn-ghost btn-sm" onclick="openEditExercise(${i})" style="margin-left:.3rem;padding:.2rem .4rem;font-size:.6rem">✏️</button>`;
+    list.appendChild(li);
+  });
+}
+
+function checkEx(i,v){
+  const key=`aj3_wcheck_${workoutDay}_${new Date().toDateString()}`;
+  const checks=ls(key,{});
+  checks[i]=v;
+  ss(key,checks);
+  renderWorkout();
+  if(v) toast('Готово! 💪');
+}
+
+function resetWorkout(){
+  const key=`aj3_wcheck_${workoutDay}_${new Date().toDateString()}`;
+  localStorage.removeItem(key);
+  renderWorkout();
+}
+
+function createWorkout(){
+  workouts[workoutDay]={title:DAYS[workoutDay]+' · Тренировка',exercises:[]};
+  ss('aj3_workouts',workouts);
+  renderWorkout();
+}
+
+function deleteWorkoutDay(){
+  delete workouts[workoutDay];
+  ss('aj3_workouts',workouts);
+  renderWorkout();
+}
+
+function addExercise(){
+  editingExIdx=null;
+  document.getElementById('exModalTitle').textContent='Новое упражнение';
+  document.getElementById('exName').value='';
+  document.getElementById('exSets').value='';
+  document.getElementById('exDelBtn').style.display='none';
+  document.getElementById('exModal').classList.add('open');
+}
+
+function openEditExercise(i){
+  editingExIdx=i;
+  const ex=workouts[workoutDay].exercises[i];
+  document.getElementById('exModalTitle').textContent='Редактировать';
+  document.getElementById('exName').value=ex.name;
+  document.getElementById('exSets').value=ex.sets;
+  document.getElementById('exDelBtn').style.display='inline-flex';
+  document.getElementById('exModal').classList.add('open');
+}
+
+function saveExercise(){
+  const name=document.getElementById('exName').value.trim();
+  const sets=document.getElementById('exSets').value.trim();
+  if(!name)return;
+  if(!workouts[workoutDay]) createWorkout();
+  if(editingExIdx!==null){
+    workouts[workoutDay].exercises[editingExIdx]={...workouts[workoutDay].exercises[editingExIdx],name,sets};
+  } else {
+    workouts[workoutDay].exercises.push({id:Date.now(),name,sets});
+  }
+  ss('aj3_workouts',workouts);
+  closeExModal();
+  renderWorkout();
+  toast('Сохранено!');
+}
+
+function deleteExercise(){
+  if(editingExIdx===null)return;
+  workouts[workoutDay].exercises.splice(editingExIdx,1);
+  ss('aj3_workouts',workouts);
+  closeExModal();
+  renderWorkout();
+}
+
+function closeExModal(){document.getElementById('exModal').classList.remove('open')}
+
+// ================================================================
+//  HABITS
+// ================================================================
+function renderHabits(){
+  const now=new Date();
+  const y=now.getFullYear(),mo=now.getMonth(),today=now.getDate();
+  document.getElementById('habitMonthLbl').textContent=MONTH_NAMES[mo]+' '+y;
+  const c=document.getElementById('habitCards');
+  c.innerHTML='';
+  const days=new Date(y,mo+1,0).getDate();
+
+  habits.forEach(h=>{
+    let streak=0,done=0;
+    let checking=true;
+    for(let d=days;d>=1;d--){
+      const ds=`${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const isDone=localStorage.getItem(`hb_${h.id}_${ds}`)=='1';
+      if(isDone)done++;
+      if(checking){if(isDone)streak++;else if(d<today)checking=false;}
+    }
+    const pct=today?Math.round(done/today*100):0;
+    const card=document.createElement('div');
+    card.className='card';
+    card.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem">
+      <div style="display:flex;align-items:center;gap:.4rem;font-family:'Unbounded',sans-serif;font-size:.78rem;font-weight:700">${h.emoji} ${h.name}</div>
+      <div style="display:flex;align-items:center;gap:.5rem">
+        <div class="hstreak">🔥 ${streak}</div>
+        <button onclick="deleteHabit(${h.id})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.75rem">✕</button>
+      </div>
+    </div>
+    <div class="hgrid" id="hg_${h.id}"></div>
+    <div style="display:flex;justify-content:space-between;font-size:.65rem;color:var(--muted);margin-top:.4rem"><span>${done} из ${today} дней</span><span>${pct}%</span></div>
+    <div class="prog-bar"><div class="prog-fill" style="width:${pct}%;background:${h.color==='d1'?'var(--green)':h.color==='d2'?'#6b7fe3':h.color==='d3'?'#fc8181':'var(--orange)'}"></div></div>`;
+    c.appendChild(card);
+
+    const grid=document.getElementById('hg_'+h.id);
+    ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(dl=>{
+      const lbl=document.createElement('div');lbl.className='hgrid-lbl';lbl.textContent=dl;grid.appendChild(lbl);
+    });
+    const firstDow=(new Date(y,mo,1).getDay()+6)%7;
+    for(let i=0;i<firstDow;i++){const b=document.createElement('div');grid.appendChild(b);}
+    for(let d=1;d<=days;d++){
+      const ds=`${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const isDone=localStorage.getItem(`hb_${h.id}_${ds}`)=='1';
+      const dot=document.createElement('button');
+      dot.className='hdot'+(isDone?' '+h.color:'')+(d===today?' today':'');
+      dot.disabled=d>today;
+      dot.style.opacity=d>today?'.3':'1';
+      dot.title=ds;
+      dot.onclick=()=>{
+        const was=localStorage.getItem(`hb_${h.id}_${ds}`)=='1';
+        if(was)localStorage.removeItem(`hb_${h.id}_${ds}`);
+        else localStorage.setItem(`hb_${h.id}_${ds}`,'1');
+        renderHabits();
+        if(!was)toast('Отмечено! 🍎');
+      };
+      grid.appendChild(dot);
+    }
+  });
+}
+
+function addHabit(){
+  const name=document.getElementById('newHabitName').value.trim();
+  const emoji=document.getElementById('newHabitEmoji').value.trim()||'✅';
+  if(!name)return;
+  const colors=['d0','d1','d2','d3'];
+  habits.push({id:Date.now(),name,emoji,color:colors[habits.length%4]});
+  ss('aj3_habits',habits);
+  document.getElementById('newHabitName').value='';
+  document.getElementById('newHabitEmoji').value='';
+  renderHabits();
+  toast('Привычка добавлена!');
+}
+
+function deleteHabit(id){
+  habits=habits.filter(h=>h.id!==id);
+  ss('aj3_habits',habits);
+  renderHabits();
+}
+
+// ================================================================
+//  MUSIC
+// ================================================================
+function renderMusic(){
+  const c=document.getElementById('musicList');
+  c.innerHTML='';
+  if(!tracks.length){c.innerHTML='<div style="color:var(--muted);font-size:.82rem;padding:1rem">Плейлист пустой</div>';return;}
+  tracks.forEach((t,i)=>{
+    const div=document.createElement('div');
+    div.className='track';
+    div.innerHTML=`<div class="t-num">${i+1}</div>
+      <div class="t-info"><div class="t-name">${t.name}</div><div class="t-artist">${t.artist}</div></div>
+      <a class="t-play" href="${t.url}" target="_blank">▶</a>
+      <button onclick="deleteTrack(${t.id})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem;padding:.2rem">✕</button>`;
+    c.appendChild(div);
+  });
+}
+
+function addTrack(){
+  const raw=document.getElementById('newTrackName').value.trim();
+  const url=document.getElementById('newTrackUrl').value.trim();
+  if(!raw)return;
+  const parts=raw.split('·').map(s=>s.trim());
+  const name=parts[0]||raw,artist=parts[1]||'—';
+  const finalUrl=url||`https://www.youtube.com/results?search_query=${encodeURIComponent(raw)}`;
+  tracks.push({id:Date.now(),name,artist,url:finalUrl});
+  ss('aj3_tracks',tracks);
+  renderMusic();
+  document.getElementById('newTrackName').value='';
+  document.getElementById('newTrackUrl').value='';
+  toast('Трек добавлен! 🎵');
+}
+
+function deleteTrack(id){
+  tracks=tracks.filter(t=>t.id!==id);
+  ss('aj3_tracks',tracks);
+  renderMusic();
+}
+
+// ================================================================
+//  TIPS
+// ================================================================
+const TIPS=[
+  {tag:'⚛️ Физика',text:'Занимайся каждый день без исключений. 2 часа — минимум. Сначала теория 20 минут, потом задачи. Не понял — разберись.'},
+  {tag:'💪 Спорт',text:'Не пропускай тренировку ради "позже". Вышел — уже победил половину.'},
+  {tag:'😴 Сон',text:'Ложись до 23:00 в школьные дни. Мозг учится во сне.'},
+  {tag:'🍽 Питание',text:'Поел сразу после школы — хорошо. Голодным физику не сделаешь.'},
+  {tag:'📱 Телефон',text:'Во время учёбы — телефон в другую комнату. Не рядом, не "только проверю".'},
+  {tag:'🎯 Фокус',text:'Таймер на 25 минут, потом 5 минут отдых. Метод Помодоро работает.'},
+  {tag:'🎮 Unity',text:'Unity раз в неделю лучше чем раз в месяц. Маленький прогресс каждую неделю.'},
+  {tag:'🤠 Честность',text:'Если не сделал задание — не притворяйся. Честность с собой важнее оценки.'},
+];
+
+function renderTips(){
+  const c=document.getElementById('tipsContent');
+  c.innerHTML='';
+  TIPS.forEach(t=>{
+    const d=document.createElement('div');
+    d.className='card';
+    d.style.cssText='background:linear-gradient(135deg,rgba(245,166,35,.07),rgba(139,94,60,.04));border-color:rgba(245,166,35,.18);position:relative;overflow:hidden';
+    d.innerHTML=`<div style="font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--orange);margin-bottom:.3rem">${t.tag}</div>
+      <div style="font-size:.85rem;line-height:1.65;color:var(--soft)">${t.text}</div>
+      <div style="position:absolute;right:.8rem;bottom:.3rem;font-size:2.5rem;opacity:.1">🍎</div>`;
+    c.appendChild(d);
+  });
+  AJ_QUOTES.forEach((q,i)=>{
+    const d=document.createElement('div');
+    d.className='card';
+    d.innerHTML=`<div style="font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem">${DAYS[i%7]}</div>
+      <div style="font-size:.85rem;line-height:1.65;color:var(--soft);font-style:italic">"${q}"</div>`;
+    c.appendChild(d);
+  });
+}
+
+// ================================================================
+//  WALLPAPER
+// ================================================================
+function applyWp(){
+  const layer=document.getElementById('wpLayer');
+  const overlay=document.getElementById('wpOverlay');
+  if(!layer||!overlay)return;
+  overlay.style.background=`rgba(13,13,8,${wpState.overlay/100})`;
+  if(wpState.type==='custom'&&wpState.custom){
+    layer.style.backgroundImage=`url(${wpState.custom})`;
+    layer.style.background='';
+  } else {
+    const p=WP_PRESETS.find(x=>x.id===wpState.id);
+    layer.style.backgroundImage='';
+    layer.style.background=p?p.css:'';
+  }
+}
+
+function renderWp(){
+  const g=document.getElementById('wpGrid');
+  g.innerHTML='';
+  WP_PRESETS.forEach(p=>{
+    const d=document.createElement('div');
+    d.className='wpp'+(wpState.type==='preset'&&wpState.id===p.id?' sel':'');
+    if(p.css) d.style.background=p.css; else d.style.background='var(--card)';
+    d.innerHTML=`<div class="wpp-lbl">${p.label}</div>`;
+    d.onclick=()=>{wpState={...wpState,type:'preset',id:p.id,custom:null};ss('aj3_wp',wpState);applyWp();renderWp();toast('Обои изменены!')};
+    g.appendChild(d);
+  });
+  const slider=document.getElementById('overlayRange');
+  if(slider) slider.value=wpState.overlay;
+  const pctEl=document.getElementById('overlayPct');
+  if(pctEl) pctEl.textContent=wpState.overlay+'%';
+}
+
+function setOverlay(v){
+  wpState.overlay=parseInt(v);
+  const el=document.getElementById('overlayPct');
+  if(el) el.textContent=v+'%';
+  ss('aj3_wp',wpState);
+  applyWp();
+}
+
+function handleWpUpload(e){
+  const file=e.target.files[0];
+  if(!file)return;
+  if(file.size>5*1024*1024){toast('Файл слишком большой!');return;}
+  const r=new FileReader();
+  r.onload=ev=>{wpState={...wpState,type:'custom',custom:ev.target.result};ss('aj3_wp',wpState);applyWp();renderWp();toast('Фото загружено! 📸')};
+  r.readAsDataURL(file);
+}
+
+function resetWp(){
+  wpState={type:'preset',id:'farm',overlay:75,custom:null};
+  ss('aj3_wp',wpState);
+  applyWp();
+  renderWp();
+  toast('Сброшено');
+}
+
+
+// ================================================================
+//  AUDIO PLAYER
+// ================================================================
+let audioEl = null;
+let localFiles = []; // {name, url, size}
+let apCurrentIdx = -1;
+let apShuffle = false;
+let apLoop = false;
+
+function handleAudioUpload(e) {
+  const files = Array.from(e.target.files);
+  files.forEach(file => {
+    const url = URL.createObjectURL(file);
+    const size = (file.size / 1024 / 1024).toFixed(1) + ' MB';
+    localFiles.push({ name: file.name.replace(/\.[^.]+$/, ''), url, size });
+  });
+  renderLocalTracks();
+  document.getElementById('audioPlayer').style.display = 'block';
+  if (apCurrentIdx < 0 && localFiles.length > 0) apPlay(0);
+  toast(`Загружено ${files.length} трек(ов)! 🎵`);
+}
+
+function renderLocalTracks() {
+  const c = document.getElementById('localTracks');
+  if (!c) return;
+  c.innerHTML = '';
+  if (!localFiles.length) return;
+  localFiles.forEach((t, i) => {
+    const div = document.createElement('div');
+    div.className = 'local-track' + (i === apCurrentIdx ? ' playing' : '');
+    div.onclick = () => apPlay(i);
+    div.innerHTML = `<div class="lt-icon">${i === apCurrentIdx ? '🎵' : '🎶'}</div>
+      <div class="lt-info"><div class="lt-name">${t.name}</div><div class="lt-size">${t.size}</div></div>
+      <button onclick="event.stopPropagation();removeLocalTrack(${i})" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem;padding:.2rem">✕</button>`;
+    c.appendChild(div);
+  });
+}
+
+function removeLocalTrack(i) {
+  URL.revokeObjectURL(localFiles[i].url);
+  localFiles.splice(i, 1);
+  if (apCurrentIdx === i) { apStop(); apCurrentIdx = -1; }
+  else if (apCurrentIdx > i) apCurrentIdx--;
+  renderLocalTracks();
+  if (!localFiles.length) document.getElementById('audioPlayer').style.display = 'none';
+}
+
+function apPlay(idx) {
+  if (idx < 0 || idx >= localFiles.length) return;
+  apCurrentIdx = idx;
+  if (!audioEl) {
+    audioEl = new Audio();
+    audioEl.addEventListener('timeupdate', apUpdateProgress);
+    audioEl.addEventListener('ended', apEnded);
+    audioEl.addEventListener('loadedmetadata', () => {
+      document.getElementById('apDurTime').textContent = apFmtTime(audioEl.duration);
+    });
+  }
+  audioEl.src = localFiles[idx].url;
+  audioEl.volume = 0.8;
+  audioEl.play().catch(() => {});
+  document.getElementById('apTrackName').textContent = localFiles[idx].name;
+  document.getElementById('apTrackArtist').textContent = localFiles[idx].size;
+  document.getElementById('apPlayBtn').textContent = '⏸';
+  document.getElementById('apDisc').classList.add('spinning');
+  document.getElementById('audioPlayer').style.display = 'block';
+  renderLocalTracks();
+}
+
+function apStop() {
+  if (audioEl) { audioEl.pause(); audioEl.currentTime = 0; }
+  document.getElementById('apPlayBtn').textContent = '▶';
+  document.getElementById('apDisc').classList.remove('spinning');
+}
+
+function apToggle() {
+  if (!audioEl || !localFiles.length) return;
+  if (audioEl.paused) {
+    audioEl.play();
+    document.getElementById('apPlayBtn').textContent = '⏸';
+    document.getElementById('apDisc').classList.add('spinning');
+  } else {
+    audioEl.pause();
+    document.getElementById('apPlayBtn').textContent = '▶';
+    document.getElementById('apDisc').classList.remove('spinning');
+  }
+}
+
+function apNext() {
+  if (!localFiles.length) return;
+  let next = apShuffle
+    ? Math.floor(Math.random() * localFiles.length)
+    : (apCurrentIdx + 1) % localFiles.length;
+  apPlay(next);
+}
+
+function apPrev() {
+  if (!localFiles.length) return;
+  const prev = (apCurrentIdx - 1 + localFiles.length) % localFiles.length;
+  apPlay(prev);
+}
+
+function apEnded() {
+  if (apLoop) { audioEl.currentTime = 0; audioEl.play(); }
+  else apNext();
+}
+
+function apUpdateProgress() {
+  if (!audioEl || !audioEl.duration) return;
+  const pct = (audioEl.currentTime / audioEl.duration) * 100;
+  const fill = document.getElementById('apBarFill');
+  const cur = document.getElementById('apCurTime');
+  if (fill) fill.style.width = pct + '%';
+  if (cur) cur.textContent = apFmtTime(audioEl.currentTime);
+}
+
+function apSeek(e) {
+  if (!audioEl || !audioEl.duration) return;
+  const bar = document.getElementById('apBar');
+  const rect = bar.getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  audioEl.currentTime = pct * audioEl.duration;
+}
+
+function apSetVol(v) { if (audioEl) audioEl.volume = v / 100; }
+
+function apToggleShuffle() {
+  apShuffle = !apShuffle;
+  document.getElementById('apShuffleBtn').style.color = apShuffle ? 'var(--orange)' : '';
+  toast(apShuffle ? 'Перемешать вкл 🔀' : 'Перемешать выкл');
+}
+
+function apToggleLoop() {
+  apLoop = !apLoop;
+  document.getElementById('apLoopBtn').style.color = apLoop ? 'var(--orange)' : '';
+  toast(apLoop ? 'Повтор вкл 🔁' : 'Повтор выкл');
+}
+
+function apFmtTime(s) {
+  if (!s || isNaN(s)) return '0:00';
+  const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+  return m + ':' + String(sec).padStart(2, '0');
+}
+
+// ================================================================
+//  TOAST
+// ================================================================
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ================================================================
+//  INIT
+// ================================================================
+document.addEventListener('DOMContentLoaded',()=>{
+  applyWp();
+  renderSchedule();
+});
+</script>
+</body>
+</html>
